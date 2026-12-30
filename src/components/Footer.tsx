@@ -52,6 +52,8 @@ export function Footer({ onNavigate }: FooterProps) {
               { id: 'keuangan' as const, label: 'Keuangan Pembangunan (Triwulan)' },
               { id: 'aset' as const, label: 'Peminjaman Aset & Kalender' },
               { id: 'pangan' as const, label: 'Ketahanan Pangan (Peternakan Ayam)' },
+              { id: 'struktur' as const, label: 'Struktur Seksi Pembangunan' },
+              { id: 'program' as const, label: 'Program Pembangunan Periode 2027-2023' },
             ].map((item) => (
               <li key={item.id}>
                 <button

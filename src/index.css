@@ -67,13 +67,14 @@ html[data-view-mode="portrait"] #portal-shell .portrait-kpi-grid {
 }
 
 html[data-view-mode="portrait"] #portal-shell .portrait-kpi-grid > button {
-  padding: 0.875rem !important;
+  padding: 0.625rem 0.75rem !important;
   min-width: 0 !important;
 }
 
+html[data-view-mode="portrait"] #portal-shell .portrait-kpi-grid .text-sm,
 html[data-view-mode="portrait"] #portal-shell .portrait-kpi-grid .text-2xl {
-  font-size: 1.125rem !important;
-  line-height: 1.3 !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25 !important;
   word-break: break-word;
 }
 

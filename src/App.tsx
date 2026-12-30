@@ -6,6 +6,10 @@ import { FinanceSection } from './components/FinanceSection';
 import { FoodSecuritySection } from './components/FoodSecuritySection';
 import { Footer } from './components/Footer';
 import { Navbar, type ViewMode } from './components/Navbar';
+import {
+  ProgramPembangunanSection,
+  StrukturPembangunanSection,
+} from './components/OrganizationSection';
 import { PublicationsSection } from './components/PublicationsSection';
 import { api } from './lib/api';
 import {
@@ -279,7 +283,7 @@ export default function App() {
                     aria-hidden="true"
                   />
                   <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 portrait-hero-pad">
-                    <div className="max-w-2xl flex flex-col justify-center">
+                    <div className="max-w-4xl flex flex-col justify-center">
                       <p className="text-xs font-semibold tracking-[0.14em] text-[#E8C96B] uppercase mb-3">
                         Portal Resmi Rukun Warga 18
                       </p>
@@ -306,7 +310,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setActiveSection('aset')}
-                          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded border border-white/50 bg-[#0A1D3B]/40 text-white hover:bg-white/15 transition-colors cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded border border-white/50 bg-[#0A1D3B]/45 text-white hover:bg-white/15 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           Cek Jadwal Peminjaman Aset
                         </button>
@@ -353,68 +357,73 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 4-Column Quick Access & Key Figures Strip */}
-                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 portrait-kpi-grid">
+                {/* 4-Column Quick Access & Key Figures Strip (Compact) */}
+                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 portrait-kpi-grid">
                     <button
                       type="button"
                       onClick={() => setActiveSection('publikasi')}
-                      className="text-left p-5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex flex-col"
+                      className="text-left px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex items-center gap-3 min-w-0"
                     >
-                      <BookOpen className="w-5 h-5 text-[#0F2A56] mb-3" />
-                      <div className="text-xs font-medium text-slate-500">Publikasi Kegiatan</div>
-                      <div className="text-2xl font-bold text-[#0F2A56] tabular-nums mt-0.5">
-                        {kpis.pubCount} Berita
-                      </div>
-                      <div className="text-xs text-slate-500 mt-1.5">
-                        Foto & dokumentasi video YouTube
+                      <BookOpen className="w-4 h-4 text-[#0F2A56] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium text-slate-500 leading-tight">
+                          Publikasi Kegiatan
+                        </div>
+                        <div className="text-sm sm:text-base font-bold text-[#0F2A56] tabular-nums leading-snug">
+                          {kpis.pubCount} Berita
+                        </div>
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setActiveSection('keuangan')}
-                      className="text-left p-5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex flex-col"
+                      className="text-left px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex items-center gap-3 min-w-0"
                     >
-                      <Wallet className="w-5 h-5 text-[#0F2A56] mb-3" />
-                      <div className="text-xs font-medium text-slate-500">
-                        Saldo Kas {kpis.currentYear}
-                      </div>
-                      <div className="text-2xl font-bold text-[#0F2A56] tabular-nums mt-0.5">
-                        {formatRupiah(kpis.netBalance)}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-1.5">
-                        Rekap bulanan & Triwulan + PDF
+                      <Wallet className="w-4 h-4 text-[#0F2A56] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium text-slate-500 leading-tight">
+                          Saldo Kas {kpis.currentYear}
+                        </div>
+                        <div className="text-sm sm:text-base font-bold text-[#0F2A56] tabular-nums leading-snug truncate">
+                          {formatRupiah(kpis.netBalance)}
+                        </div>
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setActiveSection('aset')}
-                      className="text-left p-5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex flex-col"
+                      className="text-left px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex items-center gap-3 min-w-0"
                     >
-                      <CalendarDays className="w-5 h-5 text-[#0F2A56] mb-3" />
-                      <div className="text-xs font-medium text-slate-500">Peminjaman Aset</div>
-                      <div className="text-2xl font-bold text-[#0F2A56] tabular-nums mt-0.5">
-                        {kpis.approvedLoans} Disetujui
-                      </div>
-                      <div className="text-xs text-slate-500 mt-1.5">
-                        {kpis.pendingLoans} menunggu persetujuan Admin RW
+                      <CalendarDays className="w-4 h-4 text-[#0F2A56] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium text-slate-500 leading-tight">
+                          Peminjaman Aset
+                        </div>
+                        <div className="text-sm sm:text-base font-bold text-[#0F2A56] tabular-nums leading-snug">
+                          {kpis.approvedLoans} Disetujui
+                          <span className="text-[11px] font-normal text-slate-500 ml-1">
+                            ({kpis.pendingLoans} tunggu)
+                          </span>
+                        </div>
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setActiveSection('pangan')}
-                      className="text-left p-5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex flex-col"
+                      className="text-left px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex items-center gap-3 min-w-0"
                     >
-                      <Sprout className="w-5 h-5 text-[#9E7812] mb-3" />
-                      <div className="text-xs font-medium text-slate-500">Ketahanan Pangan</div>
-                      <div className="text-xl font-bold text-[#9E7812] mt-1">
-                        {snapshot.foodProgram.statusLabel}
-                      </div>
-                      <div className="text-xs text-slate-500 mt-1.5">
-                        Rencana usaha peternakan ayam
+                      <Sprout className="w-4 h-4 text-[#9E7812] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium text-slate-500 leading-tight">
+                          Ketahanan Pangan
+                        </div>
+                        <div className="text-sm sm:text-base font-bold text-[#9E7812] leading-snug">
+                          {snapshot.foodProgram.statusLabel}
+                        </div>
                       </div>
                     </button>
                   </div>
@@ -503,6 +512,10 @@ export default function App() {
                 }
               />
             )}
+
+            {activeSection === 'struktur' && <StrukturPembangunanSection user={user} />}
+
+            {activeSection === 'program' && <ProgramPembangunanSection user={user} />}
           </>
         )}
       </main>

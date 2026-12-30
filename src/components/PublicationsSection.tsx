@@ -262,7 +262,7 @@ export function PublicationsSection({
   const featuredEmbed = featured ? extractYouTubeEmbedUrl(featured.youtubeUrl) : null;
 
   return (
-    <section className={isHomePreview ? 'py-12' : 'py-10'}>
+    <section className={isHomePreview ? 'pt-6 pb-12' : 'py-10'}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-200 mb-8">

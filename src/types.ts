@@ -120,4 +120,34 @@ export interface PortalSnapshot {
   nextSequenceNo: number;
 }
 
-export type ActiveSection = 'beranda' | 'publikasi' | 'keuangan' | 'aset' | 'pangan';
+export type ActiveSection =
+  | 'beranda'
+  | 'publikasi'
+  | 'keuangan'
+  | 'aset'
+  | 'pangan'
+  | 'struktur'
+  | 'program';
+
+export interface StrukturMember {
+  id: string;
+  name: string;
+  role: string;
+  unit: string;
+  responsibility: string;
+  order: number;
+}
+
+export type ProgramStatus = 'Rencana' | 'Berjalan' | 'Selesai';
+
+export interface DevelopmentProgramItem {
+  id: string;
+  code: string;
+  title: string;
+  category: string;
+  targetYear: string;
+  location: string;
+  estimatedBudget: number;
+  status: ProgramStatus;
+  description: string;
+}
