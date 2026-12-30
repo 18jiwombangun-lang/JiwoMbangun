@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "Publication": {
+      "title": "Publication",
+      "description": "Publikasi kegiatan pembangunan RW 18 dengan maksimal 10 foto dan tautan video YouTube.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Infrastruktur", "Lingkungan", "Balai Warga", "Gotong Royong", "Pengumuman"] },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "location": { "type": "string", "maxLength": 150 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "content": { "type": "string", "maxLength": 10000 },
+        "author": { "type": "string", "maxLength": 100 },
+        "photos": { "type": "array", "description": "Daftar maksimal 10 URL foto kegiatan" },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "isFeatured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "date", "summary", "content", "author", "photos", "isFeatured", "createdAt", "updatedAt"]
+    },
+    "FinanceEntry": {
+      "title": "FinanceEntry",
+      "description": "Catatan pembukuan keuangan pembangunan RW 18 per bulan yang terbagi dalam Triwulan I-IV.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "year": { "type": "number" },
+        "month": { "type": "number" },
+        "quarter": { "type": "number" },
+        "type": { "type": "string", "enum": ["pemasukan", "pengeluaran"] },
+        "category": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "amount": { "type": "number" },
+        "sourceRef": { "type": "string", "maxLength": 128 },
+        "referenceNo": { "type": "string", "maxLength": 80 },
+        "createdBy": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "year", "month", "quarter", "type", "category", "description", "amount", "createdBy", "createdAt"]
+    },
+    "AssetLoan": {
+      "title": "AssetLoan",
+      "description": "Pengajuan peminjaman aset RW 18 beserta status persetujuan dan alokasi donasi perawatan.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "receiptNumber": { "type": "string", "maxLength": 64 },
+        "sequenceNo": { "type": "number" },
+        "applicantName": { "type": "string", "maxLength": 120 },
+        "block": { "type": "string", "maxLength": 40 },
+        "rt": { "type": "string", "maxLength": 20 },
+        "purpose": { "type": "string", "maxLength": 300 },
+        "itemType": { "type": "string", "maxLength": 100 },
+        "itemCustom": { "type": "string", "maxLength": 150 },
+        "quantity": { "type": "number" },
+        "borrowDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "returnDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "donationAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "submittedByAccount": { "type": "string", "maxLength": 100 },
+        "approvedBy": { "type": "string", "maxLength": 100 },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "receiptNumber", "sequenceNo", "applicantName", "block", "rt", "purpose", "itemType", "quantity", "borrowDate", "returnDate", "donationAmount", "status", "submittedByAccount", "createdAt"]
+    },
+    "FoodProgram": {
+      "title": "FoodProgram",
+      "description": "Informasi rencana program ketahanan pangan peternakan ayam RW 18.",
+      "type": "object",
+      "properties": {
+        "statusLabel": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 200 },
+        "subtitle": { "type": "string", "maxLength": 400 },
+        "targetPopulation": { "type": "number" },
+        "estimatedCapital": { "type": "number" },
+        "estimatedMonthlyCost": { "type": "number" },
+        "estimatedMonthlyRevenue": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["statusLabel", "title", "subtitle", "targetPopulation", "estimatedCapital", "estimatedMonthlyCost", "estimatedMonthlyRevenue", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Dokumen penanda hak akses Admin RW di Firestore.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin_rw"] },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/publications/{publicationId}": {
+      "schema": { "$ref": "#/entities/Publication" },
+      "description": "Koleksi publikasi kegiatan pembangunan RW 18 (baca publik, tulis Admin RW)."
+    },
+    "/financeEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/FinanceEntry" },
+      "description": "Koleksi catatan pembukuan keuangan pembangunan RW 18 (baca publik, tulis Admin RW)."
+    },
+    "/assetLoans/{loanId}": {
+      "schema": { "$ref": "#/entities/AssetLoan" },
+      "description": "Koleksi peminjaman aset RW 18 (baca publik untuk jadwal kalender, tulis Admin RW)."
+    },
+    "/foodProgram/{docId}": {
+      "schema": { "$ref": "#/entities/FoodProgram" },
+      "description": "Informasi program ketahanan pangan peternakan ayam RW 18."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Dokumen otorisasi Admin RW terverifikasi."
+    }
+  }
+}

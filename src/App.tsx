@@ -1,0 +1,427 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowRight, BookOpen, CalendarDays, Monitor, Smartphone, Sprout, Wallet } from 'lucide-react';
+import { AssetLoanSection } from './components/AssetLoanSection';
+import { AuthModal } from './components/AuthModal';
+import { FinanceSection } from './components/FinanceSection';
+import { FoodSecuritySection } from './components/FoodSecuritySection';
+import { Footer } from './components/Footer';
+import { Navbar, type ViewMode } from './components/Navbar';
+import { PublicationsSection } from './components/PublicationsSection';
+import { api } from './lib/api';
+import { testConnection } from './lib/firebase';
+import { assetUrl, formatRupiah } from './lib/format';
+import type { ActiveSection, AuthUser, PortalSnapshot } from './types';
+
+const EMPTY_SNAPSHOT: PortalSnapshot = {
+  publications: [],
+  financeEntries: [],
+  assetLoans: [],
+  foodProgram: {
+    statusLabel: 'COMING SOON',
+    title: 'Program Ketahanan Pangan: Peternakan Ayam RW 18',
+    subtitle:
+      'Inisiatif kemandirian pangan berbasis lingkungan Perum BTU Blok GA untuk memperkuat ketersediaan protein warga serta menghasilkan kas produktif berkelanjutan.',
+    targetPopulation: 250,
+    estimatedCapital: 35000000,
+    estimatedMonthlyCost: 6250000,
+    estimatedMonthlyRevenue: 9400000,
+    updatedAt: '',
+  },
+  nextSequenceNo: 1,
+};
+
+export default function App() {
+  const [activeSection, setActiveSection] = useState<ActiveSection>('beranda');
+  const [snapshot, setSnapshot] = useState<PortalSnapshot>(EMPTY_SNAPSHOT);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  // Auth token stays strictly in React memory (never persisted in localStorage)
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('rw18_view_mode');
+      return saved === 'portrait' ? 'portrait' : 'landscape';
+    } catch {
+      return 'landscape';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-view-mode', viewMode);
+    try {
+      window.localStorage.setItem('rw18_view_mode', viewMode);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [viewMode]);
+
+  const loadInitialData = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [portalData, authStatus] = await Promise.all([
+        api.getPortal(),
+        api.getAuthStatus(null),
+      ]);
+      setSnapshot(portalData);
+      setNeedsSetup(authStatus.needsSetup);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : 'Gagal memuat data portal RW 18.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadInitialData();
+    testConnection().catch(() => {});
+  }, [loadInitialData]);
+
+  const handleAuthSuccess = (nextToken: string, nextUser: AuthUser) => {
+    setToken(nextToken);
+    setUser(nextUser);
+    setNeedsSetup(false);
+  };
+
+  const handleLogout = async () => {
+    await api.logout(token).catch(() => {});
+    setToken(null);
+    setUser(null);
+  };
+
+  const kpis = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const entriesYear = snapshot.financeEntries.filter((e) => e.year === currentYear);
+    const totalIn = entriesYear
+      .filter((e) => e.type === 'pemasukan')
+      .reduce((acc, e) => acc + e.amount, 0);
+    const totalOut = entriesYear
+      .filter((e) => e.type === 'pengeluaran')
+      .reduce((acc, e) => acc + e.amount, 0);
+    const approvedLoans = snapshot.assetLoans.filter((l) => l.status === 'approved').length;
+    const pendingLoans = snapshot.assetLoans.filter((l) => l.status === 'pending').length;
+
+    return {
+      pubCount: snapshot.publications.length,
+      netBalance: totalIn - totalOut,
+      approvedLoans,
+      pendingLoans,
+      currentYear,
+    };
+  }, [snapshot]);
+
+  return (
+    <div id="portal-shell" className="min-h-screen flex flex-col bg-white text-slate-900">
+      <Navbar
+        activeSection={activeSection}
+        onNavigate={setActiveSection}
+        user={user}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        viewMode={viewMode}
+        onChangeViewMode={setViewMode}
+      />
+
+      {/* Bar Mode Tampilan (Landscape / Portrait) - tampil di semua halaman */}
+      <div className="bg-slate-50 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3">
+          <span className="text-[11px] sm:text-xs text-slate-600 truncate">
+            {viewMode === 'portrait'
+              ? 'Tampilan: Portrait (Vertikal)'
+              : 'Tampilan: Landscape (Melebar)'}
+          </span>
+          <div
+            className="inline-flex items-center gap-0.5 p-0.5 rounded bg-slate-200/80 shrink-0"
+            role="group"
+            aria-label="Pilih mode tampilan website"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('landscape')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                viewMode === 'landscape'
+                  ? 'bg-white text-[#0F2A56] shadow-sm'
+                  : 'text-slate-600 hover:text-[#0F2A56]'
+              }`}
+              aria-pressed={viewMode === 'landscape'}
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              Landscape
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('portrait')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                viewMode === 'portrait'
+                  ? 'bg-white text-[#0F2A56] shadow-sm'
+                  : 'text-slate-600 hover:text-[#0F2A56]'
+              }`}
+              aria-pressed={viewMode === 'portrait'}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              Portrait
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <main className="flex-1">
+        {loadError && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div className="p-4 rounded bg-red-50 border border-red-200 text-sm text-red-800 flex items-center justify-between gap-4">
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={loadInitialData}
+                className="px-3 py-1.5 text-xs font-semibold rounded bg-red-700 text-white hover:bg-red-800 cursor-pointer shrink-0"
+              >
+                Muat Ulang
+              </button>
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center text-sm text-slate-500">
+            Memuat data Portal Resmi RW 18 SEJIWO "Sedulur Sejiwo Guyub Rukun"...
+          </div>
+        ) : (
+          <>
+            {activeSection === 'beranda' && (
+              <>
+                {/* Institutional Hero Section with Uploaded Background Artwork */}
+                <section className="relative bg-[#0F2A56] text-white border-b-4 border-[#C59B27] overflow-hidden">
+                  <img
+                    src={assetUrl('/assets/aistudio/image_cce9ffb3_c1021170.jpg')}
+                    alt="Suasana gotong royong warga RW 18 SEJIWO"
+                    className="absolute inset-0 w-full h-full object-cover object-center"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-r from-[#0A1D3B]/92 via-[#0F2A56]/78 to-[#0F2A56]/35"
+                    aria-hidden="true"
+                  />
+                  <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 portrait-hero-pad">
+                    <div className="max-w-2xl flex flex-col justify-center">
+                      <p className="text-xs font-semibold tracking-[0.14em] text-[#E8C96B] uppercase mb-3">
+                        Portal Resmi Rukun Warga 18
+                      </p>
+                      <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold leading-[1.08] text-white tracking-tight portrait-hero-title">
+                        SEJIWO
+                      </h1>
+                      <p className="font-serif italic text-lg sm:text-2xl text-[#F5DE93] mt-2">
+                        &ldquo;Sedulur Sejiwo Guyub Rukun&rdquo;
+                      </p>
+                      <p className="text-sm sm:text-base text-slate-100 leading-relaxed mt-5 max-w-xl">
+                        Pusat informasi publikasi kegiatan pembangunan, transparansi keuangan
+                        triwulan, jadwal peminjaman aset warga, dan program ketahanan pangan di
+                        Perum BTU Blok GA, Kelurahan Madyopuro, Kecamatan Kedungkandang.
+                      </p>
+                      <div className="mt-8 flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActiveSection('publikasi')}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded bg-[#C59B27] text-[#0A1D3B] hover:bg-[#D4AD39] transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          Lihat Publikasi Kegiatan
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveSection('aset')}
+                          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded border border-white/50 bg-[#0A1D3B]/40 text-white hover:bg-white/15 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          Cek Jadwal Peminjaman Aset
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Operational Utility Ribbon */}
+                <div className="bg-slate-50 border-b border-slate-200">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-xs text-slate-600">
+                    <span>
+                      Alamat: Perum BTU Blok GA, Kelurahan Madyopuro, Kecamatan Kedungkandang
+                    </span>
+                    <span>
+                      {user
+                        ? `Aktif sebagai: ${user.displayName}`
+                        : 'Akses publik tanpa login · Edit khusus Admin RW / Admin RT'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 4-Column Quick Access & Key Figures Strip */}
+                <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 portrait-kpi-grid">
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('publikasi')}
+                      className="text-left p-5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex flex-col"
+                    >
+                      <BookOpen className="w-5 h-5 text-[#0F2A56] mb-3" />
+                      <div className="text-xs font-medium text-slate-500">Publikasi Kegiatan</div>
+                      <div className="text-2xl font-bold text-[#0F2A56] tabular-nums mt-0.5">
+                        {kpis.pubCount} Berita
+                      </div>
+                      <div className="text-xs text-slate-500 mt-1.5">
+                        Foto & dokumentasi video YouTube
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('keuangan')}
+                      className="text-left p-5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex flex-col"
+                    >
+                      <Wallet className="w-5 h-5 text-[#0F2A56] mb-3" />
+                      <div className="text-xs font-medium text-slate-500">
+                        Saldo Kas {kpis.currentYear}
+                      </div>
+                      <div className="text-2xl font-bold text-[#0F2A56] tabular-nums mt-0.5">
+                        {formatRupiah(kpis.netBalance)}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-1.5">
+                        Rekap bulanan & Triwulan + PDF
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('aset')}
+                      className="text-left p-5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex flex-col"
+                    >
+                      <CalendarDays className="w-5 h-5 text-[#0F2A56] mb-3" />
+                      <div className="text-xs font-medium text-slate-500">Peminjaman Aset</div>
+                      <div className="text-2xl font-bold text-[#0F2A56] tabular-nums mt-0.5">
+                        {kpis.approvedLoans} Disetujui
+                      </div>
+                      <div className="text-xs text-slate-500 mt-1.5">
+                        {kpis.pendingLoans} menunggu persetujuan Admin RW
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('pangan')}
+                      className="text-left p-5 rounded-lg border border-slate-200 bg-white hover:border-[#0F2A56] transition-colors cursor-pointer flex flex-col"
+                    >
+                      <Sprout className="w-5 h-5 text-[#9E7812] mb-3" />
+                      <div className="text-xs font-medium text-slate-500">Ketahanan Pangan</div>
+                      <div className="text-xl font-bold text-[#9E7812] mt-1">
+                        {snapshot.foodProgram.statusLabel}
+                      </div>
+                      <div className="text-xs text-slate-500 mt-1.5">
+                        Rencana usaha peternakan ayam
+                      </div>
+                    </button>
+                  </div>
+                </section>
+
+                {/* Primary Dashboard Content: Publikasi Kegiatan Pembangunan */}
+                <PublicationsSection
+                  publications={snapshot.publications}
+                  user={user}
+                  token={token}
+                  isHomePreview
+                  onSeeAll={() => setActiveSection('publikasi')}
+                  onUpdated={(next) =>
+                    setSnapshot((prev) => ({ ...prev, publications: next }))
+                  }
+                />
+              </>
+            )}
+
+            {activeSection === 'publikasi' && (
+              <PublicationsSection
+                publications={snapshot.publications}
+                user={user}
+                token={token}
+                onUpdated={(next) =>
+                  setSnapshot((prev) => ({ ...prev, publications: next }))
+                }
+              />
+            )}
+
+            {activeSection === 'keuangan' && (
+              <FinanceSection
+                entries={snapshot.financeEntries}
+                user={user}
+                token={token}
+                onUpdated={(next) =>
+                  setSnapshot((prev) => ({ ...prev, financeEntries: next }))
+                }
+              />
+            )}
+
+            {activeSection === 'aset' && (
+              <AssetLoanSection
+                loans={snapshot.assetLoans}
+                nextSequenceNo={snapshot.nextSequenceNo}
+                user={user}
+                token={token}
+                onOpenAuth={() => setAuthModalOpen(true)}
+                onLoanDataChanged={({
+                  loans,
+                  nextSequenceNo,
+                  financeEntryAdded,
+                  removedLoanFinanceRef,
+                }) => {
+                  setSnapshot((prev) => {
+                    let nextFinance = prev.financeEntries;
+                    if (removedLoanFinanceRef) {
+                      nextFinance = nextFinance.filter(
+                        (f) => f.sourceRef !== removedLoanFinanceRef,
+                      );
+                    }
+                    if (financeEntryAdded) {
+                      const exists = nextFinance.some((f) => f.id === financeEntryAdded.id);
+                      if (!exists) {
+                        nextFinance = [...nextFinance, financeEntryAdded];
+                      }
+                    }
+                    return {
+                      ...prev,
+                      assetLoans: loans,
+                      nextSequenceNo: nextSequenceNo ?? prev.nextSequenceNo,
+                      financeEntries: nextFinance,
+                    };
+                  });
+                }}
+              />
+            )}
+
+            {activeSection === 'pangan' && (
+              <FoodSecuritySection
+                program={snapshot.foodProgram}
+                user={user}
+                token={token}
+                onUpdated={(next) =>
+                  setSnapshot((prev) => ({ ...prev, foodProgram: next }))
+                }
+              />
+            )}
+          </>
+        )}
+      </main>
+
+      <Footer onNavigate={setActiveSection} />
+
+      <AuthModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        user={user}
+        token={token}
+        needsSetup={needsSetup}
+        snapshot={snapshot}
+        onAuthSuccess={handleAuthSuccess}
+        onLogout={handleLogout}
+      />
+    </div>
+  );
+}

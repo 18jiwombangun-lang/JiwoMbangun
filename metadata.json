@@ -1,0 +1,6 @@
+{
+  "name": "Portal Resmi RW 18 Jiwo Mbangun Guyub Rukun",
+  "description": "Portal publikasi kegiatan pembangunan, transparansi keuangan triwulan, layanan peminjaman aset, dan program ketahanan pangan RW 18 Perum BTU Blok GA, Kelurahan Madyopuro, Kecamatan Kedungkandang.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-navy-950: #0A1D3B;
+  --color-navy-900: #0F2A56;
+  --color-navy-800: #1B365D;
+  --color-navy-700: #254B82;
+  --color-gold-600: #9E7812;
+  --color-gold-500: #C59B27;
+  --color-gold-100: #FAF3DC;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Portrait mode: authentic vertical single-column layout frame */
+html[data-view-mode="portrait"] body {
+  background-color: #e2e8f0;
+}
+
+html[data-view-mode="portrait"] #portal-shell {
+  width: 100%;
+  max-width: 440px;
+  margin-left: auto;
+  margin-right: auto;
+  box-shadow: 0 20px 50px rgba(15, 42, 86, 0.16);
+  border-left: 1px solid #cbd5e1;
+  border-right: 1px solid #cbd5e1;
+}
+
+html[data-view-mode="portrait"] #portal-shell .portrait-stack,
+html[data-view-mode="portrait"] #portal-shell main .lg\:grid-cols-12,
+html[data-view-mode="portrait"] #portal-shell main .lg\:grid-cols-3,
+html[data-view-mode="portrait"] #portal-shell main .md\:grid-cols-2,
+html[data-view-mode="portrait"] #portal-shell main .md\:grid-cols-3,
+html[data-view-mode="portrait"] #portal-shell main .sm\:grid-cols-3,
+html[data-view-mode="portrait"] #portal-shell main .lg\:grid-cols-4,
+html[data-view-mode="portrait"] #portal-shell footer .md\:grid-cols-3 {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+}
+
+html[data-view-mode="portrait"] #portal-shell main .lg\:col-span-7,
+html[data-view-mode="portrait"] #portal-shell main .lg\:col-span-6,
+html[data-view-mode="portrait"] #portal-shell main .lg\:col-span-5,
+html[data-view-mode="portrait"] #portal-shell main .sm\:col-span-2 {
+  grid-column: span 1 / span 1 !important;
+}
+
+html[data-view-mode="portrait"] #portal-shell .portrait-kpi-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 0.75rem !important;
+}
+
+html[data-view-mode="portrait"] #portal-shell .portrait-kpi-grid > button {
+  padding: 0.875rem !important;
+  min-width: 0 !important;
+}
+
+html[data-view-mode="portrait"] #portal-shell .portrait-kpi-grid .text-2xl {
+  font-size: 1.125rem !important;
+  line-height: 1.3 !important;
+  word-break: break-word;
+}
+
+html[data-view-mode="portrait"] #portal-shell .portrait-hide {
+  display: none !important;
+}
+
+html[data-view-mode="portrait"] #portal-shell .portrait-hero-pad {
+  padding-top: 2.5rem !important;
+  padding-bottom: 2.5rem !important;
+}
+
+html[data-view-mode="portrait"] #portal-shell .portrait-hero-title {
+  font-size: 2.15rem !important;
+}
+
+html[data-view-mode="portrait"] #portal-shell .portrait-menu-grid {
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+}
+
+html[data-view-mode="portrait"] #portal-shell main .md\:flex-row,
+html[data-view-mode="portrait"] #portal-shell main .sm\:flex-row {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,164 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == '18jiwombangun@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Validation Blueprints
+    function isValidPublication(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'date', 'summary', 'content', 'author', 'photos', 'isFeatured', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'category', 'date', 'location', 'summary', 'content', 'author', 'photos', 'youtubeUrl', 'isFeatured', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.category is string && data.category in ['Infrastruktur', 'Lingkungan', 'Balai Warga', 'Gotong Royong', 'Pengumuman']
+        && isValidDateString(data.date)
+        && (!('location' in data) || (data.location is string && data.location.size() <= 150))
+        && data.summary is string && data.summary.size() <= 500
+        && data.content is string && data.content.size() <= 10000
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 100
+        && data.photos is list && data.photos.size() <= 10 && (data.photos.size() == 0 || data.photos[0] is string)
+        && (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300))
+        && data.isFeatured is bool
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidFinanceEntry(data) {
+      return data.keys().hasAll(['id', 'date', 'year', 'month', 'quarter', 'type', 'category', 'description', 'amount', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'date', 'year', 'month', 'quarter', 'type', 'category', 'description', 'amount', 'sourceRef', 'referenceNo', 'createdBy', 'createdAt'])
+        && isValidId(data.id)
+        && isValidDateString(data.date)
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && data.month is number && data.month >= 1 && data.month <= 12
+        && data.quarter is number && data.quarter >= 1 && data.quarter <= 4
+        && data.type is string && data.type in ['pemasukan', 'pengeluaran']
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 400
+        && data.amount is number && data.amount >= 0 && data.amount <= 10000000000
+        && (!('sourceRef' in data) || (data.sourceRef is string && data.sourceRef.size() <= 128))
+        && (!('referenceNo' in data) || (data.referenceNo is string && data.referenceNo.size() <= 80))
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 100
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidAssetLoan(data) {
+      return data.keys().hasAll(['id', 'receiptNumber', 'sequenceNo', 'applicantName', 'block', 'rt', 'purpose', 'itemType', 'quantity', 'borrowDate', 'returnDate', 'donationAmount', 'status', 'submittedByAccount', 'createdAt'])
+        && data.keys().hasOnly(['id', 'receiptNumber', 'sequenceNo', 'applicantName', 'block', 'rt', 'purpose', 'itemType', 'itemCustom', 'quantity', 'borrowDate', 'returnDate', 'donationAmount', 'status', 'submittedByAccount', 'approvedBy', 'approvedAt', 'createdAt'])
+        && isValidId(data.id)
+        && data.receiptNumber is string && data.receiptNumber.size() >= 1 && data.receiptNumber.size() <= 64
+        && data.sequenceNo is number && data.sequenceNo >= 1
+        && data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120
+        && data.block is string && data.block.size() >= 1 && data.block.size() <= 40
+        && data.rt is string && data.rt.size() >= 1 && data.rt.size() <= 20
+        && data.purpose is string && data.purpose.size() >= 1 && data.purpose.size() <= 300
+        && data.itemType is string && data.itemType.size() >= 1 && data.itemType.size() <= 100
+        && (!('itemCustom' in data) || (data.itemCustom is string && data.itemCustom.size() <= 150))
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 1000
+        && isValidDateString(data.borrowDate)
+        && isValidDateString(data.returnDate)
+        && data.donationAmount is number && data.donationAmount >= 0 && data.donationAmount <= 1000000000
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        && data.submittedByAccount is string && data.submittedByAccount.size() >= 1 && data.submittedByAccount.size() <= 100
+        && (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 100))
+        && (!('approvedAt' in data) || (data.approvedAt is string && data.approvedAt.size() <= 40))
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    function isValidFoodProgram(data) {
+      return data.keys().hasAll(['statusLabel', 'title', 'subtitle', 'targetPopulation', 'estimatedCapital', 'estimatedMonthlyCost', 'estimatedMonthlyRevenue', 'updatedAt'])
+        && data.keys().hasOnly(['statusLabel', 'title', 'subtitle', 'targetPopulation', 'estimatedCapital', 'estimatedMonthlyCost', 'estimatedMonthlyRevenue', 'updatedAt'])
+        && data.statusLabel is string && data.statusLabel.size() <= 60
+        && data.title is string && data.title.size() <= 200
+        && data.subtitle is string && data.subtitle.size() <= 400
+        && data.targetPopulation is number && data.targetPopulation >= 0
+        && data.estimatedCapital is number && data.estimatedCapital >= 0
+        && data.estimatedMonthlyCost is number && data.estimatedMonthlyCost >= 0
+        && data.estimatedMonthlyRevenue is number && data.estimatedMonthlyRevenue >= 0
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    // Publications: public read (official RW news), Admin RW write
+    match /publications/{publicationId} {
+      allow get: if isValidId(publicationId);
+      allow list: if resource.data.title is string;
+      allow create: if isAdmin() && isValidId(publicationId) && isValidPublication(incoming());
+      allow update: if isAdmin() && isValidId(publicationId) && isValidPublication(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(publicationId);
+    }
+
+    // Finance entries: public read (transparency report), Admin RW write
+    match /financeEntries/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.amount is number;
+      allow create: if isAdmin() && isValidId(entryId) && isValidFinanceEntry(incoming());
+      allow update: if isAdmin() && isValidId(entryId) && isValidFinanceEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
+
+    // Asset loans: public calendar visibility (status + schedule), Admin RW write
+    match /assetLoans/{loanId} {
+      allow get: if isValidId(loanId);
+      allow list: if resource.data.status in ['pending', 'approved', 'rejected'];
+      allow create: if isAdmin() && isValidId(loanId) && isValidAssetLoan(incoming());
+      allow update: if isAdmin() && isValidId(loanId) && isValidAssetLoan(incoming())
+        && incoming().id == existing().id
+        && incoming().sequenceNo == existing().sequenceNo
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(loanId);
+    }
+
+    // Food security program
+    match /foodProgram/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidId(docId) && isValidFoodProgram(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // Admins collection (only verified Admin RW can read/manage)
+    match /admins/{userId} {
+      allow get: if isAdmin() && isValidId(userId);
+      allow list: if false;
+      allow create, update, delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}
