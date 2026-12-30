@@ -28,9 +28,14 @@ jobs:
           node-version: 22
 
       - name: Instal dependensi
-        run: npm install
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Siapkan GitHub Pages
+        uses: actions/configure-pages@v5
 
       - name: Build versi statis GitHub Pages
+        env:
+          VITE_STATIC_MODE: 'true'
         run: npm run build:pages
 
       - name: Upload hasil build ke GitHub Pages
