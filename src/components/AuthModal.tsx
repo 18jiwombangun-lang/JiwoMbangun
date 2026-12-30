@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
   CloudDownload,
   CloudUpload,
@@ -60,6 +61,13 @@ export function AuthModal({
   );
   const [syncLoading, setSyncLoading] = useState(false);
   const [googleEmail, setGoogleEmail] = useState<string | null>(auth.currentUser?.email || null);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+      setGoogleEmail(fbUser?.email || null);
+    });
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     if (!isOpen) {

@@ -10,6 +10,8 @@ import type {
 } from '../types';
 
 const STORAGE_KEY = 'rw18_static_portal_v1';
+const SESSION_STORAGE_KEY = 'rw18_static_session_v1';
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 interface StoredCredential {
   id: string;
@@ -32,8 +34,71 @@ interface StaticStoreState {
   foodProgram: FoodProgram;
 }
 
-// Active session tokens live strictly in memory (never in localStorage)
-const activeSessions = new Map<string, AuthUser>();
+interface StoredSession {
+  token: string;
+  user: AuthUser;
+  expiresAt: number;
+}
+
+// Active session tokens live strictly in memory + tab-scoped sessionStorage (no passwords stored)
+const activeSessions = new Map<string, StoredSession>();
+
+function readStoredSession(): StoredSession | null {
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredSession;
+    if (!parsed?.token || !parsed?.user || typeof parsed.expiresAt !== 'number') return null;
+    if (Date.now() > parsed.expiresAt) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredSession(session: StoredSession | null): void {
+  try {
+    if (!session) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    }
+  } catch {
+    // Ignore storage quota / privacy errors
+  }
+}
+
+function getValidSession(token?: string | null): AuthUser | null {
+  if (!token) return null;
+  let session = activeSessions.get(token) || null;
+  if (!session) {
+    const persisted = readStoredSession();
+    if (persisted && persisted.token === token) {
+      activeSessions.set(token, persisted);
+      session = persisted;
+    }
+  }
+  if (!session) return null;
+  if (Date.now() > session.expiresAt) {
+    activeSessions.delete(token);
+    writeStoredSession(null);
+    return null;
+  }
+  // Ensure the account still exists in current store state
+  const state = readState();
+  const stillExists =
+    (state.adminRwAccount && state.adminRwAccount.id === session.user.id) ||
+    state.rtAccounts.some((a) => a.id === session.user.id);
+  if (!stillExists) {
+    activeSessions.delete(token);
+    writeStoredSession(null);
+    return null;
+  }
+  return session.user;
+}
 
 const ROMAN_MONTHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
@@ -109,13 +174,19 @@ function toAuthUser(account: StoredCredential): AuthUser {
 
 function issueToken(user: AuthUser): string {
   const token = `static_${randomHex(24)}`;
-  activeSessions.set(token, user);
+  const session: StoredSession = {
+    token,
+    user,
+    expiresAt: Date.now() + SESSION_TTL_MS,
+  };
+  activeSessions.set(token, session);
+  writeStoredSession(session);
   return token;
 }
 
 function requireUser(token?: string | null): AuthUser {
   if (!token) throw new Error('Sesi login tidak ditemukan. Silakan masuk kembali.');
-  const user = activeSessions.get(token);
+  const user = getValidSession(token);
   if (!user) throw new Error('Sesi login telah berakhir. Silakan masuk kembali.');
   return user;
 }
@@ -197,7 +268,7 @@ export const staticApi = {
 
   async getAuthStatus(token?: string | null) {
     const state = readState();
-    const user = token ? activeSessions.get(token) || null : null;
+    const user = getValidSession(token);
     return {
       needsSetup: !state.adminRwAccount,
       envConfigured: false,
@@ -254,6 +325,7 @@ export const staticApi = {
 
   async logout(token?: string | null) {
     if (token) activeSessions.delete(token);
+    writeStoredSession(null);
     return { ok: true };
   },
 

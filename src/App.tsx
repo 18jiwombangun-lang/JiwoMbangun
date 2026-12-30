@@ -36,13 +36,35 @@ const EMPTY_SNAPSHOT: PortalSnapshot = {
   nextSequenceNo: 1,
 };
 
+const SESSION_TOKEN_KEY = 'rw18_session_token_v1';
+
+function readSavedToken(): string | null {
+  try {
+    return window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveSessionToken(nextToken: string | null): void {
+  try {
+    if (nextToken) {
+      window.sessionStorage.setItem(SESSION_TOKEN_KEY, nextToken);
+    } else {
+      window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage quota / privacy errors
+  }
+}
+
 export default function App() {
   const [activeSection, setActiveSection] = useState<ActiveSection>('beranda');
   const [snapshot, setSnapshot] = useState<PortalSnapshot>(EMPTY_SNAPSHOT);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  // Auth token stays strictly in React memory (never persisted in localStorage)
+  // Keep opaque session token in React state + tab-scoped sessionStorage so refresh stays logged in
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -88,12 +110,19 @@ export default function App() {
     setLoading(true);
     setLoadError('');
     try {
+      const savedToken = readSavedToken();
       const [portalData, authStatus] = await Promise.all([
         api.getPortal(),
-        api.getAuthStatus(null),
+        api.getAuthStatus(savedToken),
       ]);
       setSnapshot(portalData);
       setNeedsSetup(authStatus.needsSetup);
+      if (savedToken && authStatus.user) {
+        setToken(savedToken);
+        setUser(authStatus.user);
+      } else if (savedToken && !authStatus.user) {
+        saveSessionToken(null);
+      }
 
       // In GitHub Pages / static mode, load live shared records from Cloud Firestore
       if (api.isStaticMode()) {
@@ -118,6 +147,7 @@ export default function App() {
   }, [loadInitialData]);
 
   const handleAuthSuccess = (nextToken: string, nextUser: AuthUser) => {
+    saveSessionToken(nextToken);
     setToken(nextToken);
     setUser(nextUser);
     setNeedsSetup(false);
@@ -125,6 +155,7 @@ export default function App() {
 
   const handleLogout = async () => {
     await api.logout(token).catch(() => {});
+    saveSessionToken(null);
     setToken(null);
     setUser(null);
   };
