@@ -1,7 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { CloudUpload, Eye, EyeOff, LogOut, Save, ShieldCheck, Trash2, X } from 'lucide-react';
+import {
+  CloudDownload,
+  CloudUpload,
+  Eye,
+  EyeOff,
+  LogOut,
+  Save,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { api } from '../lib/api';
-import { auth, pushSnapshotToFirestore, signInAdminGoogle, signOutGoogle } from '../lib/firebase';
+import {
+  ADMIN_RW_GOOGLE_EMAIL,
+  auth,
+  fetchPortalFromFirestore,
+  pushSnapshotToFirestore,
+  signInAdminGoogle,
+  signOutGoogle,
+} from '../lib/firebase';
 import { RT_LABELS, type AuthUser, type PortalSnapshot, type RtAccountSummary } from '../types';
 
 interface AuthModalProps {
@@ -13,6 +30,7 @@ interface AuthModalProps {
   snapshot: PortalSnapshot;
   onAuthSuccess: (token: string, user: AuthUser) => void;
   onLogout: () => void;
+  onSnapshotReplaced?: (snapshot: PortalSnapshot) => void;
 }
 
 export function AuthModal({
@@ -24,6 +42,7 @@ export function AuthModal({
   snapshot,
   onAuthSuccess,
   onLogout,
+  onSnapshotReplaced,
 }: AuthModalProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -191,13 +210,44 @@ export function AuthModal({
         const cred = await signInAdminGoogle();
         setGoogleEmail(cred.user.email || null);
       }
-      const count = await pushSnapshotToFirestore(snapshot);
-      setNotice(`Sinkronisasi berhasil: ${count} dokumen RW 18 tersimpan di Cloud Firestore.`);
+      const result = await pushSnapshotToFirestore(snapshot);
+      const extra =
+        result.skippedLargePhotos > 0
+          ? ` (${result.skippedLargePhotos} foto berukuran terlalu besar dilewati — gunakan link foto atau perkecil ukuran.)`
+          : '';
+      setNotice(
+        `Sinkronisasi berhasil: ${result.writtenCount} data dipublikasikan ke semua perangkat${result.deletedCount > 0 ? `, ${result.deletedCount} data lama dihapus` : ''}.${extra}`,
+      );
     } catch (err) {
       setError(
         err instanceof Error
-          ? err.message
-          : 'Gagal sinkronisasi ke Firestore. Pastikan akun Google memiliki izin Admin RW.',
+          ? `Gagal publikasi ke Cloud: ${err.message}`
+          : 'Gagal sinkronisasi ke Firestore. Pastikan login dengan akun Google Admin RW.',
+      );
+    } finally {
+      setSyncLoading(false);
+    }
+  };
+
+  const handleFirestorePull = async () => {
+    setError('');
+    setNotice('');
+    setSyncLoading(true);
+    try {
+      const cloudData = await fetchPortalFromFirestore();
+      if (!cloudData) {
+        setNotice('Belum ada data tersimpan di Cloud Firestore. Tekan "Publikasikan ke Cloud" terlebih dahulu.');
+        return;
+      }
+      onSnapshotReplaced?.(cloudData);
+      setNotice(
+        `Data terbaru berhasil ditarik dari Cloud (${cloudData.publications.length} publikasi, ${cloudData.financeEntries.length} catatan keuangan, ${cloudData.assetLoans.length} jadwal aset).`,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `Gagal menarik data dari Cloud: ${err.message}`
+          : 'Gagal membaca data terbaru dari Cloud Firestore.',
       );
     } finally {
       setSyncLoading(false);
@@ -404,29 +454,43 @@ export function AuthModal({
                     </form>
                   </div>
 
-                  {/* Optional Firestore Cloud Backup Sync */}
+                  {/* Cross-Device Cloud Firestore Sync */}
                   <div className="border-t border-slate-200 pt-5 space-y-3">
                     <div className="flex items-start gap-2.5">
                       <ShieldCheck className="w-4 h-4 text-[#0F2A56] mt-0.5 shrink-0" />
                       <div>
                         <h3 className="text-sm font-semibold text-slate-900">
-                          Cadangan Cloud Firestore
+                          Sinkronisasi Lintas Perangkat (Cloud Firestore)
                         </h3>
-                        <p className="text-xs text-slate-600 mt-0.5">
-                          Opsional: tautkan akun Google pengurus RW untuk mencadangkan publikasi, keuangan, dan jadwal aset ke Firebase Firestore.
+                        <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                          Tautkan akun Google Admin RW (<strong>{ADMIN_RW_GOOGLE_EMAIL}</strong>) agar
+                          setiap publikasi, laporan keuangan, jadwal aset, dan program pangan tampil
+                          sama di semua HP &amp; laptop warga. Setelah terhubung, setiap perubahan
+                          akan otomatis disinkronkan ke Cloud.
                           {googleEmail ? ` Terhubung: ${googleEmail}` : ''}
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleFirestoreSync}
-                      disabled={syncLoading}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded border border-[#0F2A56] text-[#0F2A56] hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
-                    >
-                      <CloudUpload className="w-4 h-4" />
-                      {syncLoading ? 'Menyinkronkan...' : 'Cadangkan ke Cloud Firestore'}
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={handleFirestoreSync}
+                        disabled={syncLoading}
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded bg-[#0F2A56] text-white hover:bg-[#1B365D] disabled:opacity-60 cursor-pointer"
+                      >
+                        <CloudUpload className="w-4 h-4" />
+                        {syncLoading ? 'Menyinkronkan...' : 'Publikasikan ke Cloud'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleFirestorePull}
+                        disabled={syncLoading}
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded border border-[#0F2A56] text-[#0F2A56] hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                      >
+                        <CloudDownload className="w-4 h-4" />
+                        Tarik Data Terbaru
+                      </button>
+                    </div>
                   </div>
                 </>
               )}

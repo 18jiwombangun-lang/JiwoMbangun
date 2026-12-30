@@ -8,8 +8,14 @@ import { Footer } from './components/Footer';
 import { Navbar, type ViewMode } from './components/Navbar';
 import { PublicationsSection } from './components/PublicationsSection';
 import { api } from './lib/api';
-import { testConnection } from './lib/firebase';
+import {
+  fetchPortalFromFirestore,
+  isVerifiedAdminGoogleSignedIn,
+  pushSnapshotToFirestore,
+  testConnection,
+} from './lib/firebase';
 import { assetUrl, formatRupiah } from './lib/format';
+import { staticApi } from './lib/staticStore';
 import type { ActiveSection, AuthUser, PortalSnapshot } from './types';
 
 const EMPTY_SNAPSHOT: PortalSnapshot = {
@@ -59,6 +65,25 @@ export default function App() {
     }
   }, [viewMode]);
 
+  const autoSyncIfCloudConnected = useCallback((nextSnapshot: PortalSnapshot) => {
+    if (isVerifiedAdminGoogleSignedIn()) {
+      pushSnapshotToFirestore(nextSnapshot).catch(() => {
+        // Manual sync button in Admin RW panel surfaces any error details
+      });
+    }
+  }, []);
+
+  const updateSnapshotAndSync = useCallback(
+    (updater: (prev: PortalSnapshot) => PortalSnapshot) => {
+      setSnapshot((prev) => {
+        const next = updater(prev);
+        autoSyncIfCloudConnected(next);
+        return next;
+      });
+    },
+    [autoSyncIfCloudConnected],
+  );
+
   const loadInitialData = useCallback(async () => {
     setLoading(true);
     setLoadError('');
@@ -69,6 +94,15 @@ export default function App() {
       ]);
       setSnapshot(portalData);
       setNeedsSetup(authStatus.needsSetup);
+
+      // In GitHub Pages / static mode, load live shared records from Cloud Firestore
+      if (api.isStaticMode()) {
+        const cloudData = await fetchPortalFromFirestore();
+        if (cloudData) {
+          staticApi.replaceSnapshot(cloudData);
+          setSnapshot(cloudData);
+        }
+      }
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : 'Gagal memuat data portal RW 18.',
@@ -331,7 +365,7 @@ export default function App() {
                   isHomePreview
                   onSeeAll={() => setActiveSection('publikasi')}
                   onUpdated={(next) =>
-                    setSnapshot((prev) => ({ ...prev, publications: next }))
+                    updateSnapshotAndSync((prev) => ({ ...prev, publications: next }))
                   }
                 />
               </>
@@ -343,7 +377,7 @@ export default function App() {
                 user={user}
                 token={token}
                 onUpdated={(next) =>
-                  setSnapshot((prev) => ({ ...prev, publications: next }))
+                  updateSnapshotAndSync((prev) => ({ ...prev, publications: next }))
                 }
               />
             )}
@@ -354,7 +388,7 @@ export default function App() {
                 user={user}
                 token={token}
                 onUpdated={(next) =>
-                  setSnapshot((prev) => ({ ...prev, financeEntries: next }))
+                  updateSnapshotAndSync((prev) => ({ ...prev, financeEntries: next }))
                 }
               />
             )}
@@ -372,7 +406,7 @@ export default function App() {
                   financeEntryAdded,
                   removedLoanFinanceRef,
                 }) => {
-                  setSnapshot((prev) => {
+                  updateSnapshotAndSync((prev) => {
                     let nextFinance = prev.financeEntries;
                     if (removedLoanFinanceRef) {
                       nextFinance = nextFinance.filter(
@@ -402,7 +436,7 @@ export default function App() {
                 user={user}
                 token={token}
                 onUpdated={(next) =>
-                  setSnapshot((prev) => ({ ...prev, foodProgram: next }))
+                  updateSnapshotAndSync((prev) => ({ ...prev, foodProgram: next }))
                 }
               />
             )}
@@ -421,6 +455,10 @@ export default function App() {
         snapshot={snapshot}
         onAuthSuccess={handleAuthSuccess}
         onLogout={handleLogout}
+        onSnapshotReplaced={(cloudData) => {
+          staticApi.replaceSnapshot(cloudData);
+          setSnapshot(cloudData);
+        }}
       />
     </div>
   );

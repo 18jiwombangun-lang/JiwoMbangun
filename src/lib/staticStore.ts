@@ -170,6 +170,20 @@ function createFinanceEntryFromLoan(loan: AssetLoan): FinanceEntry {
 }
 
 export const staticApi = {
+  replaceSnapshot(snapshot: PortalSnapshot): void {
+    const state = readState();
+    state.publications = [...snapshot.publications];
+    state.financeEntries = [...snapshot.financeEntries];
+    state.assetLoans = [...snapshot.assetLoans];
+    state.foodProgram = { ...snapshot.foodProgram };
+    const maxSeq = snapshot.assetLoans.reduce(
+      (max, l) => Math.max(max, Number(l.sequenceNo) || 0),
+      0,
+    );
+    state.lastLoanSequence = Math.max(maxSeq, (snapshot.nextSequenceNo || 1) - 1);
+    writeState(state);
+  },
+
   async getPortal(): Promise<PortalSnapshot> {
     const state = readState();
     return {

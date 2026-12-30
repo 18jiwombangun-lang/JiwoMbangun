@@ -115,7 +115,7 @@ service cloud.firestore {
     // Publications: public read (official RW news), Admin RW write
     match /publications/{publicationId} {
       allow get: if isValidId(publicationId);
-      allow list: if resource.data.title is string;
+      allow list: if resource.data.category in ['Infrastruktur', 'Lingkungan', 'Balai Warga', 'Gotong Royong', 'Pengumuman'];
       allow create: if isAdmin() && isValidId(publicationId) && isValidPublication(incoming());
       allow update: if isAdmin() && isValidId(publicationId) && isValidPublication(incoming())
         && incoming().id == existing().id
@@ -126,7 +126,7 @@ service cloud.firestore {
     // Finance entries: public read (transparency report), Admin RW write
     match /financeEntries/{entryId} {
       allow get: if isValidId(entryId);
-      allow list: if resource.data.amount is number;
+      allow list: if resource.data.type in ['pemasukan', 'pengeluaran'];
       allow create: if isAdmin() && isValidId(entryId) && isValidFinanceEntry(incoming());
       allow update: if isAdmin() && isValidId(entryId) && isValidFinanceEntry(incoming())
         && incoming().id == existing().id
