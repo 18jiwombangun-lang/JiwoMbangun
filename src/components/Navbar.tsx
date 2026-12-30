@@ -61,7 +61,7 @@ export function Navbar({
           <img
             src={assetUrl('/assets/aistudio/logo-mbois-berkelas_1_1dfe03f6.png')}
             alt="Logo Mbois Berkelas"
-            className={`${isPortrait ? 'h-5' : 'h-7 sm:h-8'} w-auto object-contain shrink-0`}
+            className={`${isPortrait ? 'h-9' : 'h-12 sm:h-14'} w-auto object-contain shrink-0`}
           />
           {!isPortrait && (
             <span className="h-6 w-px bg-slate-200 shrink-0 hidden sm:inline-block" aria-hidden="true" />

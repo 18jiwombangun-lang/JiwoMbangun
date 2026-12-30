@@ -83,7 +83,7 @@ export function Footer({ onNavigate }: FooterProps) {
       <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
           <span>© {year} Pengurus RW 18 SEJIWO &ldquo;Sedulur Sejiwo Guyub Rukun&rdquo;</span>
-          <span>Perum BTU Blok GA · Madyopuro · Kedungkandang</span>
+          <span>design by zigo-entertaiment</span>
         </div>
       </div>
     </footer>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, CalendarDays, Monitor, Smartphone, Sprout, Wallet } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarDays, Megaphone, Monitor, Smartphone, Sprout, Wallet } from 'lucide-react';
 import { AssetLoanSection } from './components/AssetLoanSection';
 import { AuthModal } from './components/AuthModal';
 import { FinanceSection } from './components/FinanceSection';
@@ -14,7 +14,7 @@ import {
   pushSnapshotToFirestore,
   testConnection,
 } from './lib/firebase';
-import { assetUrl, formatRupiah } from './lib/format';
+import { assetUrl, formatDateIndo, formatRupiah } from './lib/format';
 import { staticApi } from './lib/staticStore';
 import type { ActiveSection, AuthUser, PortalSnapshot } from './types';
 
@@ -181,6 +181,14 @@ export default function App() {
     };
   }, [snapshot]);
 
+  const announcements = useMemo(
+    () =>
+      snapshot.publications
+        .filter((p) => p.category === 'Pengumuman')
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+    [snapshot.publications],
+  );
+
   return (
     <div id="portal-shell" className="min-h-screen flex flex-col bg-white text-slate-900">
       <Navbar
@@ -284,7 +292,7 @@ export default function App() {
                       <p className="text-sm sm:text-base text-slate-100 leading-relaxed mt-5 max-w-xl">
                         Pusat informasi publikasi kegiatan pembangunan, transparansi keuangan
                         triwulan, jadwal peminjaman aset warga, dan program ketahanan pangan di
-                        Perum BTU Blok GA, Kelurahan Madyopuro, Kecamatan Kedungkandang.
+                        Perum BTU Blok GA, Kelurahan Madyopuro, Kecamatan Kedungkandang, Kota Malang.
                       </p>
                       <div className="mt-8 flex flex-wrap items-center gap-3">
                         <button
@@ -307,17 +315,41 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* Operational Utility Ribbon */}
-                <div className="bg-slate-50 border-b border-slate-200">
-                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-xs text-slate-600">
-                    <span>
-                      Alamat: Perum BTU Blok GA, Kelurahan Madyopuro, Kecamatan Kedungkandang
-                    </span>
-                    <span>
-                      {user
-                        ? `Aktif sebagai: ${user.displayName}`
-                        : 'Akses publik tanpa login · Edit khusus Admin RW / Admin RT'}
-                    </span>
+                {/* Publikasi Khusus Pengumuman */}
+                <div className="bg-[#FAF3DC]/65 border-b border-[#E6D49A]">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs sm:text-sm">
+                    <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+                      <Megaphone className="w-4 h-4 text-[#9E7812] shrink-0 mt-0.5 sm:mt-0" />
+                      <span className="font-bold tracking-wide text-[#0F2A56] uppercase shrink-0">
+                        Pengumuman:
+                      </span>
+                      {announcements.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setActiveSection('publikasi')}
+                          className="text-left text-slate-800 hover:text-[#0F2A56] font-medium hover:underline truncate cursor-pointer min-w-0"
+                        >
+                          {announcements[0].title}
+                          <span className="text-slate-500 font-normal ml-2">
+                            ({formatDateIndo(announcements[0].date)})
+                          </span>
+                        </button>
+                      ) : (
+                        <span className="text-slate-700">
+                          Belum ada pengumuman terbaru dari Pengurus RW 18.
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('publikasi')}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F2A56] hover:text-[#9E7812] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {announcements.length > 1
+                        ? `Lihat ${announcements.length} Pengumuman`
+                        : 'Buka Pengumuman'}
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
 
